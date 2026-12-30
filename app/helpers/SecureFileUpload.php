@@ -11,8 +11,8 @@ class SecureFileUpload
 
     public function __construct($subdirectory = '')
     {
-        // Include variasi MIME type untuk JPEG (image/jpeg, image/jpg, image/pjpeg)
-        $this->allowedTypes = $this->getEnv('ALLOWED_FILE_TYPES', 'image/jpeg,image/jpg,image/pjpeg,image/png,image/gif,application/pdf,application/x-pdf,application/msword,application/vnd.ms-word,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip');
+        // Include variasi MIME type untuk gambar modern (JPEG/JFIF, PNG, GIF, WEBP, AVIF, BMP, HEIC/HEIF) & dokumen
+        $this->allowedTypes = $this->getEnv('ALLOWED_FILE_TYPES', 'image/jpeg,image/jpg,image/pjpeg,image/png,image/x-png,image/gif,image/webp,image/x-webp,image/avif,image/bmp,image/x-ms-bmp,image/x-bmp,image/heic,image/heif,image/heic-sequence,image/heif-sequence,application/pdf,application/x-pdf,application/msword,application/vnd.ms-word,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip');
         // Default 10MB untuk foto (10485760 bytes)
         $this->maxFileSize = $this->getEnv('MAX_FILE_SIZE', 10485760); // 10MB default
         $this->isSecure = $this->isHttps();
@@ -203,13 +203,24 @@ class SecureFileUpload
         // Get file extension
         $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
 
-        // Allowed MIME types - hardcode untuk memastikan PDF dan Word terdeteksi
+        // Allowed MIME types - mencakup format gambar modern (webp, avif, jfif, bmp, heic/heif) serta PDF dan Word
         $allowedMimes = [
             'image/jpeg',
             'image/jpg',
             'image/pjpeg',
             'image/png',
+            'image/x-png',
             'image/gif',
+            'image/webp',
+            'image/x-webp',
+            'image/avif',
+            'image/bmp',
+            'image/x-ms-bmp',
+            'image/x-bmp',
+            'image/heic',
+            'image/heif',
+            'image/heic-sequence',
+            'image/heif-sequence',
             'application/pdf',
             'application/x-pdf',
             'application/msword',
@@ -224,7 +235,7 @@ class SecureFileUpload
         $allowedMimes = array_unique(array_merge($allowedMimes, $envAllowedMimes));
 
         // Allowed extensions
-        $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx'];
+        $allowedExtensions = ['jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'avif', 'bmp', 'heic', 'heif', 'pdf', 'doc', 'docx'];
 
         error_log("[VALIDATE TYPE] File extension: {$extension}");
         error_log("[VALIDATE TYPE] Detected MIME type: {$mimeType}");
@@ -233,7 +244,7 @@ class SecureFileUpload
         // Validate MIME type
         if (!in_array($mimeType, $allowedMimes)) {
             error_log("[VALIDATE TYPE] MIME type NOT in allowed list!");
-            return ['success' => false, 'message' => "Tipe file tidak diizinkan. File Anda: {$mimeType}. Ekstensi: {$extension}. Hanya file PDF, JPG, PNG, DOC, DOCX yang diizinkan."];
+            return ['success' => false, 'message' => "Tipe file tidak diizinkan. File Anda: {$mimeType}. Ekstensi: {$extension}. Hanya file gambar (JPG, JPEG, JFIF, PNG, GIF, WEBP, AVIF, BMP, HEIC/HEIF) serta PDF, DOC, DOCX yang diizinkan."];
         }
 
         // Validate extension
@@ -241,12 +252,18 @@ class SecureFileUpload
             return ['success' => false, 'message' => 'Ekstensi file tidak diizinkan. Hanya ' . implode(', ', $allowedExtensions)];
         }
 
-        // Double check MIME type vs extension (lebih fleksibel untuk variasi MIME type)
+        // Double check MIME type vs extension (lebih fleksibel untuk variasi MIME type termasuk file berita webp ber-ekstensi jpg/png)
         $expectedMimes = [
-            'jpg' => ['image/jpeg', 'image/jpg', 'image/pjpeg'],
-            'jpeg' => ['image/jpeg', 'image/jpg', 'image/pjpeg'],
-            'png' => ['image/png', 'image/x-png'],
+            'jpg' => ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/webp', 'image/x-webp'],
+            'jpeg' => ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/webp', 'image/x-webp'],
+            'jfif' => ['image/jpeg', 'image/jpg', 'image/pjpeg'],
+            'png' => ['image/png', 'image/x-png', 'image/webp', 'image/x-webp'],
             'gif' => ['image/gif'],
+            'webp' => ['image/webp', 'image/x-webp'],
+            'avif' => ['image/avif'],
+            'bmp' => ['image/bmp', 'image/x-ms-bmp', 'image/x-bmp'],
+            'heic' => ['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'],
+            'heif' => ['image/heif', 'image/heic', 'image/heif-sequence', 'image/heic-sequence'],
             'pdf' => ['application/pdf', 'application/x-pdf'],
             'doc' => ['application/msword', 'application/vnd.ms-word'],
             'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip']
@@ -276,23 +293,53 @@ class SecureFileUpload
         $mimeType = finfo_file($finfo, $file['tmp_name']);
         finfo_close($finfo);
 
-        // Validate images
-        if (in_array($extension, ['jpg', 'jpeg', 'png', 'gif'])) {
-            $imageInfo = getimagesize($file['tmp_name']);
+        // Validate images (JPG, JPEG, JFIF, PNG, GIF, WEBP, BMP)
+        if (in_array($extension, ['jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'bmp'])) {
+            $imageInfo = @getimagesize($file['tmp_name']);
             if ($imageInfo === false) {
-                return ['success' => false, 'message' => 'File bukan gambar yang valid'];
-            }
+                // Fallback cek magic bytes RIFF...WEBP jika build PHP belum mendukung getimagesize untuk WebP
+                if ($extension === 'webp' || in_array($mimeType, ['image/webp', 'image/x-webp'])) {
+                    $fileHandle = fopen($file['tmp_name'], 'rb');
+                    $header = fread($fileHandle, 12);
+                    fclose($fileHandle);
+                    if (substr($header, 0, 4) !== 'RIFF' || substr($header, 8, 4) !== 'WEBP') {
+                        return ['success' => false, 'message' => 'File bukan gambar WebP yang valid'];
+                    }
+                } else {
+                    return ['success' => false, 'message' => 'File bukan gambar yang valid'];
+                }
+            } else {
+                // Check image dimensions (meningkatkan limit untuk foto resolusi tinggi)
+                $maxWidth = 12000;
+                $maxHeight = 12000;
+                if ($imageInfo[0] > $maxWidth || $imageInfo[1] > $maxHeight) {
+                    error_log("[UPLOAD ERROR] Image dimensions too large: {$imageInfo[0]}x{$imageInfo[1]} pixels (max: {$maxWidth}x{$maxHeight})");
+                    return ['success' => false, 'message' => "Gambar terlalu besar. Maksimal {$maxWidth}x{$maxHeight} pixels. Ukuran gambar Anda: {$imageInfo[0]}x{$imageInfo[1]} pixels"];
+                }
 
-            // Check image dimensions (meningkatkan limit untuk foto resolusi tinggi)
-            $maxWidth = 12000;
-            $maxHeight = 12000;
-            if ($imageInfo[0] > $maxWidth || $imageInfo[1] > $maxHeight) {
-                error_log("[UPLOAD ERROR] Image dimensions too large: {$imageInfo[0]}x{$imageInfo[1]} pixels (max: {$maxWidth}x{$maxHeight})");
-                return ['success' => false, 'message' => "Gambar terlalu besar. Maksimal {$maxWidth}x{$maxHeight} pixels. Ukuran gambar Anda: {$imageInfo[0]}x{$imageInfo[1]} pixels"];
+                // Log image info untuk debugging
+                error_log("[UPLOAD DEBUG] Image dimensions: {$imageInfo[0]}x{$imageInfo[1]} pixels, MIME: {$imageInfo['mime']}");
             }
+        }
 
-            // Log image info untuk debugging
-            error_log("[UPLOAD DEBUG] Image dimensions: {$imageInfo[0]}x{$imageInfo[1]} pixels, MIME: {$imageInfo['mime']}");
+        // Validate modern ISO BMFF images (AVIF, HEIC, HEIF)
+        if (in_array($extension, ['avif', 'heic', 'heif'])) {
+            $imageInfo = @getimagesize($file['tmp_name']);
+            if ($imageInfo !== false) {
+                $maxWidth = 12000;
+                $maxHeight = 12000;
+                if ($imageInfo[0] > $maxWidth || $imageInfo[1] > $maxHeight) {
+                    return ['success' => false, 'message' => "Gambar terlalu besar. Maksimal {$maxWidth}x{$maxHeight} pixels. Ukuran gambar Anda: {$imageInfo[0]}x{$imageInfo[1]} pixels"];
+                }
+            } else {
+                // Cek ISO BMFF ftyp box pada offset 4..8
+                $fileHandle = fopen($file['tmp_name'], 'rb');
+                $header = fread($fileHandle, 12);
+                fclose($fileHandle);
+                if (strlen($header) < 8 || substr($header, 4, 4) !== 'ftyp') {
+                    return ['success' => false, 'message' => 'File bukan gambar ' . strtoupper($extension) . ' yang valid'];
+                }
+            }
         }
 
         // Validate PDF

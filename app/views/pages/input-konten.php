@@ -89,6 +89,7 @@
             <div class="form-group">
                 <label for="dokumentasi">Dokumentasi (Opsional)</label>
                 <input type="file" id="dokumentasi" name="dokumentasi" accept="image/*" />
+                <small style="color: #6b7280; display: block; margin-top: 4px;">Format gambar: JPG, JPEG, JFIF, PNG, GIF, WEBP, AVIF, BMP, HEIC/HEIF</small>
             </div>
 
             <!-- Divisi / Bagian -->
