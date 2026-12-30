@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', function () {
         search: '',
         tahun: '',
         bulan: '',
+        start_date: '',
+        end_date: '',
         status: ''
     };
 
@@ -134,6 +136,19 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('btnTabDashboard').classList.add('active');
         }
 
+        // Toggle filter bar sesuai tab (Rentang Tanggal khusus Dashboard)
+        const filterBarTable = document.getElementById('filterBarTable');
+        const filterBarDashboard = document.getElementById('filterBarDashboard');
+        if (filterBarTable && filterBarDashboard) {
+            if (tabName === 'dashboard') {
+                filterBarTable.style.display = 'none';
+                filterBarDashboard.style.display = 'flex';
+            } else {
+                filterBarTable.style.display = 'flex';
+                filterBarDashboard.style.display = 'none';
+            }
+        }
+
         // Reload data atau dashboard sesuai tab
         if (tabName === 'dashboard') {
             loadDashboard();
@@ -199,14 +214,14 @@ document.addEventListener('DOMContentLoaded', function () {
         container.innerHTML = '<div style="text-align: center; padding: 20px;"><p>Memuat dashboard...</p></div>';
         if (paginationContainer) paginationContainer.innerHTML = '';
 
-        const tahun = currentFilters.tahun || document.getElementById('filterTahun')?.value || '';
-        const bulan = currentFilters.bulan || document.getElementById('filterBulan')?.value || 'all';
+        const startDate = currentFilters.start_date || '';
+        const endDate = currentFilters.end_date || '';
 
         try {
             const params = new URLSearchParams({
                 tab: 'dashboard',
-                tahun: tahun,
-                bulan: bulan
+                start_date: startDate,
+                end_date: endDate
             });
 
             const response = await fetch(`ajax/fetch_izin.php?${params}`);
@@ -230,6 +245,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function formatTanggalIndo(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        return `${parts[2]} ${bulan[mIdx] || parts[1]} ${parts[0]}`;
+    }
+
     function renderDashboard(data) {
         const labels = data.labels || [];
         const masukData = data.masuk || [];
@@ -238,9 +262,66 @@ document.addEventListener('DOMContentLoaded', function () {
         const summary = data.summary || {};
         const wa = data.wa || {};
         const status = data.status || [];
+        const period = data.period || {};
+
+        let periodLabel = 'Semua Data';
+        if (period.start_date && period.end_date) {
+            periodLabel = `${formatTanggalIndo(period.start_date)} s/d ${formatTanggalIndo(period.end_date)}`;
+        } else if (period.start_date) {
+            periodLabel = `Mulai ${formatTanggalIndo(period.start_date)}`;
+        } else if (period.end_date) {
+            periodLabel = `Sampai ${formatTanggalIndo(period.end_date)}`;
+        }
+
+        const totalMasuk = Number(summary.masuk ?? 0);
+        const totalKeluar = Number(summary.keluar ?? 0);
+        const totalSurat = summary.total !== undefined ? Number(summary.total) : (totalMasuk + totalKeluar);
+        const persenSelesai = summary.persen_selesai !== undefined
+            ? Number(summary.persen_selesai)
+            : (totalSurat > 0 ? Math.round((totalKeluar / totalSurat) * 1000) / 10 : 0);
+        const persenLabel = Number.isInteger(persenSelesai) ? `${persenSelesai}%` : `${persenSelesai.toFixed(1)}%`;
 
         container.innerHTML = `
             <div class="dashboard-wrapper">
+
+                <!-- TOTAL SURAT + PROGRESS BAR PENYELESAIAN -->
+                <div class="total-surat-card">
+                    <div class="total-surat-top">
+                        <div class="total-surat-main">
+                            <div class="total-surat-icon">
+                                <i class="fas fa-layer-group"></i>
+                            </div>
+                            <div class="total-surat-meta">
+                                <div class="total-surat-label">Total Surat Perizinan</div>
+                                <div class="total-surat-value-row">
+                                    <span class="total-surat-number">${totalSurat}</span>
+                                    <span class="total-surat-unit">Surat</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="total-surat-right">
+                            <div class="dashboard-period-badge">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Periode: ${periodLabel}</span>
+                            </div>
+                            <div class="total-surat-percent">
+                                <span class="percent-value">${persenLabel}</span>
+                                <span class="percent-text">Selesai Diproses</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="total-surat-progress-wrap">
+                        <div class="total-surat-progress-bar" role="progressbar" aria-valuenow="${persenSelesai}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="total-surat-progress-fill" style="width: ${Math.min(100, Math.max(0, persenSelesai))}%;"></div>
+                        </div>
+                        <div class="total-surat-progress-legend">
+                            <span><i class="fas fa-circle" style="color:#10B981; font-size:9px;"></i> Selesai / Balasan: <strong>${totalKeluar}</strong></span>
+                            <span><i class="fas fa-circle" style="color:#3B82F6; font-size:9px;"></i> Dalam Proses (Masuk): <strong>${totalMasuk}</strong></span>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- BARIS 1: CHARTS -->
                 <div class="chart-grid">
@@ -419,8 +500,8 @@ document.addEventListener('DOMContentLoaded', function () {
         };
 
         const isDark = document.body.classList.contains('dark');
-        const textColor = isDark ? '#E4E6EB' : '#333';
-        const gridColor = isDark ? '#3A3B3C' : 'rgba(0, 0, 0, 0.08)';
+        const textColor = isDark ? '#FFFFFF' : '#333333';
+        const gridColor = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)';
 
         const chartOptions = {
             responsive: true,
@@ -445,7 +526,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 },
                 y: {
                     beginAtZero: true,
-                    ticks: { color: textColor },
+                    grace: '15%',
+                    ticks: {
+                        precision: 0,
+                        color: textColor
+                    },
                     grid: { color: gridColor }
                 }
             }
@@ -455,7 +540,7 @@ document.addEventListener('DOMContentLoaded', function () {
             chartOptions.plugins.datalabels = {
                 anchor: 'end',
                 align: 'top',
-                color: '#000',
+                color: textColor,
                 font: { weight: 'bold' },
                 formatter: value => value
             };
@@ -473,6 +558,45 @@ document.addEventListener('DOMContentLoaded', function () {
 
         return new Chart(ctx, chartConfig);
     }
+
+    function updateDashboardChartColors() {
+        const isDark = document.body.classList.contains('dark');
+        const textColor = isDark ? '#FFFFFF' : '#333333';
+        const gridColor = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)';
+
+        [chartMasuk, chartKeluar].forEach(chart => {
+            if (!chart) return;
+            if (chart.options?.plugins?.legend?.labels) {
+                chart.options.plugins.legend.labels.color = textColor;
+            }
+            if (chart.options?.plugins?.datalabels) {
+                chart.options.plugins.datalabels.color = textColor;
+            }
+            if (chart.options?.scales?.x) {
+                chart.options.scales.x.ticks.color = textColor;
+                chart.options.scales.x.grid.color = gridColor;
+            }
+            if (chart.options?.scales?.y) {
+                chart.options.scales.y.ticks.color = textColor;
+                chart.options.scales.y.grid.color = gridColor;
+            }
+            chart.update('none');
+        });
+    }
+
+    // Sinkronkan warna grafik otomatis saat Dark/Light Mode diubah
+    const darkModeObserver = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+                updateDashboardChartColors();
+            }
+        });
+    });
+
+    darkModeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class']
+    });
 
     function createCard(title, value, color) {
         return createStatWidget(title, value, color, 'fas fa-chart-line');
@@ -1112,8 +1236,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const btnCari = document.getElementById('btnCari');
-
-    btnCari.addEventListener('click', handleFilter);
+    if (btnCari) {
+        btnCari.addEventListener('click', handleFilter);
+    }
 
     function handleFilter() {
         const tahun = document.getElementById('filterTahun').value;
@@ -1121,4 +1246,54 @@ document.addEventListener('DOMContentLoaded', function () {
 
         window.setCurrentFiltersIzin({ tahun, bulan });
     }
+
+    const btnCariDashboard = document.getElementById('btnCariDashboard');
+    const btnResetDashboard = document.getElementById('btnResetDashboard');
+    const filterStartDate = document.getElementById('filterStartDate');
+    const filterEndDate = document.getElementById('filterEndDate');
+
+    function handleDashboardDateFilter() {
+        const startDate = filterStartDate ? filterStartDate.value : '';
+        const endDate = filterEndDate ? filterEndDate.value : '';
+
+        if (startDate && endDate && startDate > endDate) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Rentang Tanggal Tidak Valid',
+                text: 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.'
+            });
+            return;
+        }
+
+        window.setCurrentFiltersIzin({
+            start_date: startDate,
+            end_date: endDate
+        });
+    }
+
+    if (btnCariDashboard) {
+        btnCariDashboard.addEventListener('click', handleDashboardDateFilter);
+    }
+
+    if (btnResetDashboard) {
+        btnResetDashboard.addEventListener('click', function () {
+            if (filterStartDate) filterStartDate.value = '';
+            if (filterEndDate) filterEndDate.value = '';
+            window.setCurrentFiltersIzin({
+                start_date: '',
+                end_date: ''
+            });
+        });
+    }
+
+    [filterStartDate, filterEndDate].forEach(input => {
+        if (input) {
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleDashboardDateFilter();
+                }
+            });
+        }
+    });
 });

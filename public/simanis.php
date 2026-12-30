@@ -44,7 +44,7 @@ $BASE = rtrim($BASE, '/');
     <title>Simanis</title>
     <link rel="icon" type="image/png" href="<?= $BASE ?>/Images/aset_landing.png">
     <!-- Cache busting: update version number when CSS/JS changes -->
-    <?php $version = '1.0.2'; // Update this number when you make CSS/JS changes 
+    <?php $version = '1.0.3'; // Update this number when you make CSS/JS changes 
     ?>
     <link rel="stylesheet" href="<?= $BASE ?>/css/simanis.css?v=<?= $version ?>">
     <link rel="stylesheet" href="<?= $BASE ?>/vendor/fontawesome/css/all.min.css">

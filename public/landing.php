@@ -114,6 +114,9 @@ $BASE = rtrim($BASE, '/');
               <li><a href="<?= $BASE ?>/index.php?page=simtamu">Simtamu</a></li>
               <!-- <li><a href="<?= $BASE ?>/siapakemenkumsulsel/">SI-APA</a></li> -->
               <li><a href="https://sicakap.kemenkumsulsel.id/arsip/#/" target="_blank">Layanan Arsip</a></li>
+              <li><a href="https://sicakap.kemenkumsulsel.id/siapa/" target="_blank">SI-APA</a></li>
+              <li><a href="https://sicakap.kemenkumsulsel.id/posbankum/" target="_blank">Layanan Posbankum</a>
+              </li>
             </ul>
           </li>
           <li class="dropdown">

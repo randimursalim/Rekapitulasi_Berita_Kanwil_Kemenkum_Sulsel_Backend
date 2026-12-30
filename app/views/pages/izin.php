@@ -29,8 +29,8 @@ if (!isset($BASE)) {
             <span class="text">Manajemen Perizinan Online</span>
         </div>
 
-        <!-- Filter Izin -->
-        <div class="filter-bar">
+        <!-- Filter Izin (Tab Surat Masuk & Surat Balasan) -->
+        <div class="filter-bar" id="filterBarTable">
 
             <select id="filterTahun">
                 <?php
@@ -65,6 +65,16 @@ if (!isset($BASE)) {
             </select>
 
             <button id="btnCari" class="btn-cari">Cari</button>
+        </div>
+
+        <!-- Filter Rentang Tanggal (Khusus Tab Dashboard) -->
+        <div class="filter-bar" id="filterBarDashboard" style="display: none;">
+            <label for="filterStartDate" class="filter-date-label">Tanggal:</label>
+            <input type="date" id="filterStartDate" class="filter-date-input" title="Tanggal Mulai">
+            <span class="filter-date-sep">s/d</span>
+            <input type="date" id="filterEndDate" class="filter-date-input" title="Tanggal Akhir">
+            <button id="btnCariDashboard" class="btn-cari"><i class="fas fa-filter"></i> Terapkan</button>
+            <button id="btnResetDashboard" class="btn-reset" title="Reset Filter Tanggal"><i class="fas fa-rotate-left"></i> Reset</button>
         </div>
 
     </div>

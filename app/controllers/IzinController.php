@@ -365,7 +365,7 @@ class IzinController
         $fileLink = $baseUrl . BASE_URL . '/pdf-viewer.php?id=' . urlencode($izin['id']);
 
         // 🔹 4. Generate jenis pesan & isi pesan WA
-        $isPenolakan = in_array((int)$izin['status'], [2, 4]) || (!empty($izin['keterangan']) && trim($izin['keterangan']) !== '');
+        $isPenolakan = in_array((int) $izin['status'], [2, 4]) || (!empty($izin['keterangan']) && trim($izin['keterangan']) !== '');
         $jenisPesan = $isPenolakan ? 'penolakan' : 'default';
         $message = buildWaMessage($izin['nama'], $fileLink, $jenisPesan, $izin['keterangan'] ?? null);
 
@@ -478,4 +478,4 @@ class IzinController
         }
         exit;
     }
-}
+}
